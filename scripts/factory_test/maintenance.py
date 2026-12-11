@@ -260,7 +260,7 @@ class Maintenance:
                 raise MotorAbsent(f'本轮探测未收到电机响应（ID {scope}）')
             node = found[0]
             if disable_before_sn:
-                bench.motor(node).disable()
+                bench._bus.motor(node).disable()
             try:
                 raw = bench._bus.motor(node).read_serial_bytes(timeout=.2)
             except InterruptedError:

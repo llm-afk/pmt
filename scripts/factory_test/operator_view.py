@@ -300,7 +300,9 @@ def build_view(self):
         if self.pending_page or self.handoff_error or not self.config.adapter_sn:
             return
         try:
-            record=Maintenance(self.config)._discover(disable_before_sn=True,exhaustive=True)
+            from .diagnostics import log_scope
+            with log_scope(self.diagnostics.current.bind(phase='manual_sn_query')):
+                record=Maintenance(self.config)._discover(disable_before_sn=True,exhaustive=True)
             sn.set(record['sn'] if record['sn']!='未写入 SN' else '')
         except MotorAbsent:
             pass
@@ -314,7 +316,9 @@ def build_view(self):
         value=sn.get().strip()
         if value:
             try:
-                PrinterClient(replace(self.config,printer_copies=1)).print_sn(value)
+                from .diagnostics import log_scope
+                with log_scope(self.diagnostics.current.bind(phase='manual_sn_print')):
+                    PrinterClient(replace(self.config,printer_copies=1)).print_sn(value)
             except Exception as exc:
                 from tkinter import messagebox
                 messagebox.showerror('打印标签',str(exc),parent=root)
