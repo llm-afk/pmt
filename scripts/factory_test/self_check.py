@@ -377,7 +377,7 @@ def run(destination):
             assert VERSION_LABEL in root.title() and window.version_label.cget('text')==VERSION_LABEL
             assert window.diagnostics.runtime_info()['version']==VERSION
             menu = [window.page_menu.entrycget(i, 'label') for i in range(window.page_menu.index('end')+1)]
-            assert menu == ['自动产测', '电机调试', '工位配置', '更新']
+            assert menu == ['自动产测', '电机调试', '工位配置', '更新', 'SN 标签打印']
             with patch('scripts.factory_test.gui.messagebox.showinfo') as update_notice:
                 window.busy = True
                 try:

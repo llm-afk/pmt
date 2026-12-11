@@ -220,7 +220,7 @@ class Maintenance:
                 return self._discover(exhaustive=exhaustive,fallback=fallback,recent_ids=recent_ids,fallback_ids=fallback_ids)
         return self._discover(exhaustive=exhaustive,fallback=fallback,recent_ids=recent_ids,fallback_ids=fallback_ids)
 
-    def _discover(self, *, exhaustive=False, fallback=True, recent_ids=(), fallback_ids=None):
+    def _discover(self, *, disable_before_sn=False, exhaustive=False, fallback=True, recent_ids=(), fallback_ids=None):
         """先查两种出厂地址及工位地址，等待取件时也能看到 OTA 后的电机。"""
         preferred = list(FACTORY_NODE_IDS)
         if self.config.target_id is not None and self.config.target_id not in preferred:
@@ -259,6 +259,8 @@ class Maintenance:
                 scope = '1～127' if fallback or exhaustive else '、'.join(map(str, preferred))
                 raise MotorAbsent(f'本轮探测未收到电机响应（ID {scope}）')
             node = found[0]
+            if disable_before_sn:
+                bench.motor(node).disable()
             try:
                 raw = bench._bus.motor(node).read_serial_bytes(timeout=.2)
             except InterruptedError:

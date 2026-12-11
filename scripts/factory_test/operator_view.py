@@ -282,11 +282,45 @@ def build_view(self):
     self.page_menu.add_command(label='电机调试',command=lambda:self.switch_page('control'))
     self.page_menu.add_command(label='工位配置',command=self.show_settings)
     self.page_menu.add_command(label='更新',command=self.update_software)
+    self.page_menu.add_command(label='SN 标签打印',command=lambda:self.switch_page('labels'))
     root.bind('<F1>',self.show_help)
     root.config(menu=self.page_menu)
     self.nav_buttons={}
     self.page_holder=ttk.Frame(shell)
     self.page_holder.pack(fill='both',expand=True)
+    self.label_page=ttk.Frame(self.page_holder)
+    label_row=ttk.Frame(self.label_page,padding=12)
+    label_row.pack(anchor='nw')
+    sn=tk.StringVar(master=root)
+    ttk.Label(label_row,text='SN').pack(side='left')
+    ttk.Entry(label_row,textvariable=sn,width=34).pack(side='left',padx=6)
+
+    def query_label():
+        from .maintenance import Maintenance, MotorAbsent
+        if self.pending_page or self.handoff_error or not self.config.adapter_sn:
+            return
+        try:
+            record=Maintenance(self.config)._discover(disable_before_sn=True,exhaustive=True)
+            sn.set(record['sn'] if record['sn']!='未写入 SN' else '')
+        except MotorAbsent:
+            pass
+        except Exception as exc:
+            from tkinter import messagebox
+            messagebox.showerror('查询 SN',str(exc),parent=root)
+
+    def print_label():
+        from dataclasses import replace
+        from .integrations import PrinterClient
+        value=sn.get().strip()
+        if value:
+            try:
+                PrinterClient(replace(self.config,printer_copies=1)).print_sn(value)
+            except Exception as exc:
+                from tkinter import messagebox
+                messagebox.showerror('打印标签',str(exc),parent=root)
+
+    ttk.Button(label_row,text='查询',command=query_label).pack(side='left',padx=3)
+    ttk.Button(label_row,text='打印',command=print_label).pack(side='left',padx=3)
     production=ttk.Frame(self.page_holder)
     self.production_page=production
     production.pack(fill='both',expand=True)

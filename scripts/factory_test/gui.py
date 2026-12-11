@@ -571,7 +571,7 @@ class FactoryWindow:
     def switch_page(self, name):
         if self.closing or getattr(self,'updating',False):
             return
-        if name not in ('production','control'):
+        if name not in ('production','control','labels'):
             raise ValueError('未知页面')
         if name == self.page and self.pending_page is None:
             return
@@ -587,7 +587,9 @@ class FactoryWindow:
         self.control_page.leave()
         self.production_page.pack_forget()
         self.control_page.frame.pack_forget()
-        (self.production_page if name == 'production' else self.control_page.frame).pack(fill='both',expand=True)
+        if previous == 'labels':
+            self.label_page.pack_forget()
+        (self.label_page if name == 'labels' else self.production_page if name == 'production' else self.control_page.frame).pack(fill='both',expand=True)
         for key,button in self.nav_buttons.items():
             button.config(state='disabled' if key == name else 'normal')
         message = '正在结束产测并等待连接释放…' if name=='control' else '正在失能并退出调试，随后恢复产测设备检查…'
@@ -625,6 +627,8 @@ class FactoryWindow:
             return
         self.control_page.finish_storage()
         self.diagnostics.current.event('mode.handoff.complete', target_page=target, generation=self.mode_generation)
+        if target == 'labels':
+            return
         if target == 'control':
             self.control_page.enter()
         else:
